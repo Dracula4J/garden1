@@ -1,0 +1,2659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Enchanted Forest Garden — Where flowers dream</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1b281c;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #fffdf7;
+      user-select: none;
+      touch-action: none;
+    }
+
+    #garden-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+
+    #garden-canvas:active {
+      cursor: grabbing;
+    }
+
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(16px, 3vw, 28px);
+      z-index: 10;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .corner-title {
+      pointer-events: auto;
+      padding: 10px 16px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(16, 28, 18, 0.46) 0%, rgba(16, 28, 18, 0.12) 100%);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 248, 232, 0.16);
+    }
+
+    .corner-title h1 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-weight: 500;
+      font-style: italic;
+      font-size: clamp(1.15rem, 2.2vw, 1.55rem);
+      letter-spacing: 0.02em;
+      color: #fffaf0;
+      line-height: 1.15;
+      text-shadow: 0 2px 12px rgba(10, 20, 12, 0.45);
+    }
+
+    .corner-title p {
+      font-size: 0.68rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(242, 250, 236, 0.76);
+      margin-top: 2px;
+    }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 248, 232, 0.25);
+      background: rgba(16, 28, 18, 0.42);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #fffaf0;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 400;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: background 0.25s ease, transform 0.2s ease, border-color 0.25s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(28, 48, 30, 0.62);
+      border-color: rgba(255, 236, 198, 0.55);
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.96);
+    }
+
+    .ctrl-btn.active {
+      background: rgba(235, 178, 92, 0.30);
+      border-color: rgba(255, 224, 165, 0.68);
+    }
+
+    .ctrl-btn svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .bottom-bar {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      width: 100%;
+    }
+
+    .hint-pill {
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(16, 28, 18, 0.38);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 248, 232, 0.18);
+      font-size: 0.78rem;
+      font-weight: 300;
+      letter-spacing: 0.04em;
+      color: rgba(255, 250, 240, 0.9);
+      transition: opacity 1.4s ease, transform 1.4s ease;
+    }
+
+    .hint-pill.faded {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    #loading-veil {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: radial-gradient(circle at 50% 55%, #2c4730 0%, #131f16 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: opacity 1.1s ease;
+    }
+
+    #loading-veil.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #loading-veil span {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: 1.5rem;
+      color: #fff3da;
+      letter-spacing: 0.04em;
+    }
+
+    #loading-veil small {
+      font-size: 0.72rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(232, 246, 224, 0.6);
+    }
+
+    @media (max-width: 520px) {
+      .ctrl-btn span.label {
+        display: none;
+      }
+      .ctrl-btn {
+        padding: 9px 11px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="garden-canvas"></canvas>
+
+  <div id="loading-veil">
+    <span>Where flowers dream</span>
+    <small>Awakening the forest glade…</small>
+  </div>
+
+  <div class="ui-layer">
+    <div class="top-bar">
+      <div class="corner-title">
+        <h1>Where flowers dream</h1>
+        <p>Enchanted Forest Garden</p>
+      </div>
+
+      <div class="controls-group">
+        <button id="btn-quality" class="ctrl-btn" title="Switch graphics quality">
+          <svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.8h6.1l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8-4.9-3.6h6.1z"/></svg>
+          <span class="label" id="quality-label">High</span>
+        </button>
+
+        <button id="btn-sound" class="ctrl-btn" title="Toggle forest ambience">
+          <svg id="icon-sound-off" viewBox="0 0 24 24">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+          <svg id="icon-sound-on" viewBox="0 0 24 24" style="display:none;">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <span class="label" id="sound-label">Sound</span>
+        </button>
+
+        <button id="btn-fullscreen" class="ctrl-btn" title="Toggle fullscreen">
+          <svg viewBox="0 0 24 24">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <div id="hint-pill" class="hint-pill">Scroll or drag to wander through the forest glade</div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    /* =======================================================================
+       1. CONFIGURATION & QUALITY PRESETS
+       ======================================================================= */
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialQualityParam = (urlParams.get('q') || 'high').toLowerCase();
+    const directPathParam = urlParams.get('p');
+
+    const QUALITY_PRESETS = {
+      low: {
+        name: 'Low',
+        dpr: 1.0,
+        grassCount: 34000,
+        flowerMultiplier: 0.5,
+        spriteCount: 36000,
+        treeCount: 110,
+        pollenCount: 280,
+        petalCount: 55,
+        butterflyCount: 18,
+        birdCount: 6,
+        rabbitCount: 2,
+        deerCount: 2,
+        bloom: false
+      },
+      high: {
+        name: 'High',
+        dpr: 1.65,
+        grassCount: 82000,
+        flowerMultiplier: 1.0,
+        spriteCount: 105000,
+        treeCount: 240,
+        pollenCount: 780,
+        petalCount: 130,
+        butterflyCount: 38,
+        birdCount: 14,
+        rabbitCount: 5,
+        deerCount: 4,
+        bloom: true
+      }
+    };
+
+    let currentQualityKey = initialQualityParam === 'low' ? 'low' : 'high';
+    const SUN_POSITION = new THREE.Vector3(-90, 56, -240);
+    const SUN_DIR = SUN_POSITION.clone().normalize();
+
+    /* =======================================================================
+       2. SHARED WIND SYSTEM (GLSL + JS MIRROR)
+       ======================================================================= */
+    const WIND_GLSL = /* glsl */ `
+      vec3 getWind(vec3 worldPos, float time, float strength) {
+        float gust = sin(worldPos.x * 0.042 + worldPos.z * 0.036 + time * 0.72);
+        float wave1 = sin(worldPos.x * 0.17 + worldPos.z * 0.14 + time * 1.85);
+        float flutter = cos(worldPos.x * 0.48 - worldPos.z * 0.42 + time * 3.4) * 0.35;
+        float sway = (gust * 1.15 + wave1 * 0.85 + flutter) * strength;
+        return vec3(sway * 0.15, -abs(sway) * 0.028, sway * 0.095);
+      }
+    `;
+
+    function getWindJS(x, z, time, strength = 1.0) {
+      const gust = Math.sin(x * 0.042 + z * 0.036 + time * 0.72);
+      const wave1 = Math.sin(x * 0.17 + z * 0.14 + time * 1.85);
+      const flutter = Math.cos(x * 0.48 - z * 0.42 + time * 3.4) * 0.35;
+      const sway = (gust * 1.15 + wave1 * 0.85 + flutter) * strength;
+      return {
+        x: sway * 0.15,
+        y: -Math.abs(sway) * 0.028,
+        z: sway * 0.095
+      };
+    }
+
+    /* =======================================================================
+       3. TERRAIN, NOISE & WINDING FOREST PATH
+       ======================================================================= */
+    function getTerrainHeight(x, z) {
+      return (
+        Math.sin(x * 0.032) * Math.cos(z * 0.032) * 0.28 +
+        Math.sin(x * 0.014 + z * 0.018) * 0.18
+      );
+    }
+
+    function hash2D(ix, iz) {
+      const n = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453123;
+      return n - Math.floor(n);
+    }
+
+    function valueNoise2D(x, z) {
+      const ix = Math.floor(x);
+      const iz = Math.floor(z);
+      const fx = x - ix;
+      const fz = z - iz;
+      const ux = fx * fx * (3 - 2 * fx);
+      const uz = fz * fz * (3 - 2 * fz);
+      const a = hash2D(ix, iz);
+      const b = hash2D(ix + 1, iz);
+      const c = hash2D(ix, iz + 1);
+      const d = hash2D(ix + 1, iz + 1);
+      return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+    }
+
+    const pathControlPoints = [
+      new THREE.Vector3(0, 0, 8),
+      new THREE.Vector3(6, 0, -26),
+      new THREE.Vector3(-9, 0, -64),
+      new THREE.Vector3(10, 0, -106),
+      new THREE.Vector3(-7, 0, -150),
+      new THREE.Vector3(8, 0, -194),
+      new THREE.Vector3(-4, 0, -240)
+    ].map((pt) => {
+      pt.y = getTerrainHeight(pt.x, pt.z) + 0.94;
+      return pt;
+    });
+
+    const walkPath = new THREE.CatmullRomCurve3(pathControlPoints, false, 'centripetal', 0.5);
+
+    const PATH_SAMPLES = 220;
+    const sampledPathPts = [];
+    for (let i = 0; i <= PATH_SAMPLES; i++) {
+      sampledPathPts.push(walkPath.getPoint(i / PATH_SAMPLES));
+    }
+
+    function getDistanceToPath(x, z) {
+      let minSq = Infinity;
+      for (let i = 0; i <= PATH_SAMPLES; i++) {
+        const p = sampledPathPts[i];
+        const dx = x - p.x;
+        const dz = z - p.z;
+        const dSq = dx * dx + dz * dz;
+        if (dSq < minSq) minSq = dSq;
+      }
+      return Math.sqrt(minSq);
+    }
+
+    /* =======================================================================
+       4. GEOMETRY HELPERS (NORMAL SANITIZATION & MERGING)
+       ======================================================================= */
+    function sanitizeNormals(geo) {
+      geo.computeVertexNormals();
+      const norm = geo.attributes.normal;
+      if (!norm) return geo;
+      for (let i = 0; i < norm.count; i++) {
+        const nx = norm.getX(i);
+        const ny = norm.getY(i);
+        const nz = norm.getZ(i);
+        const len = Math.hypot(nx, ny, nz);
+        if (!Number.isFinite(len) || len < 0.0001) {
+          norm.setXYZ(i, 0, 1, 0);
+        } else {
+          norm.setXYZ(i, nx / len, ny / len, nz / len);
+        }
+      }
+      norm.needsUpdate = true;
+      return geo;
+    }
+
+    function mergeParts(parts) {
+      let totalVerts = 0;
+      const prepared = parts.map(({ geo, partId = 0 }) => {
+        const nonIdx = geo.index ? geo.toNonIndexed() : geo.clone();
+        sanitizeNormals(nonIdx);
+        totalVerts += nonIdx.attributes.position.count;
+        return { geo: nonIdx, partId };
+      });
+
+      const positions = new Float32Array(totalVerts * 3);
+      const normals = new Float32Array(totalVerts * 3);
+      const partAttr = new Float32Array(totalVerts);
+
+      let offset = 0;
+      for (const { geo, partId } of prepared) {
+        const pos = geo.attributes.position;
+        const nrm = geo.attributes.normal;
+        const count = pos.count;
+        for (let i = 0; i < count; i++) {
+          const i3 = (offset + i) * 3;
+          positions[i3] = pos.getX(i);
+          positions[i3 + 1] = pos.getY(i);
+          positions[i3 + 2] = pos.getZ(i);
+          normals[i3] = nrm.getX(i);
+          normals[i3 + 1] = nrm.getY(i);
+          normals[i3 + 2] = nrm.getZ(i);
+          partAttr[offset + i] = partId;
+        }
+        offset += count;
+        geo.dispose();
+      }
+
+      const merged = new THREE.BufferGeometry();
+      merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+      merged.setAttribute('aPart', new THREE.BufferAttribute(partAttr, 1));
+      return merged;
+    }
+
+    function createCurvedPetal(length, width, cup = 0.03, droop = 0.04) {
+      const geo = new THREE.BufferGeometry();
+      const hw = width * 0.5;
+      const verts = new Float32Array([
+        0, 0, 0,
+        -hw, cup, length * 0.48,
+         0, cup * 0.4, length * 0.52,
+         hw, cup, length * 0.48,
+        -hw * 0.62, cup * 0.7 - droop * 0.4, length * 0.86,
+         hw * 0.62, cup * 0.7 - droop * 0.4, length * 0.86,
+         0, cup * 0.3 - droop, length
+      ]);
+      const indices = [
+        0, 1, 2,  0, 2, 3,
+        1, 4, 2,  2, 4, 6,
+        2, 6, 5,  2, 5, 3
+      ];
+      geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+      geo.setIndex(indices);
+      return sanitizeNormals(geo);
+    }
+
+    /* =======================================================================
+       5. BIG FOREST TREE PROCEDURAL GEOMETRIES (TRUNK+BRANCHES & CANOPY)
+       ======================================================================= */
+    function buildBigTreeGeometries() {
+      const trunkParts = [];
+
+      // Tall flared trunk
+      const mainTrunk = new THREE.CylinderGeometry(0.28, 0.72, 10.5, 9, 4);
+      const tPos = mainTrunk.attributes.position;
+      for (let i = 0; i < tPos.count; i++) {
+        const y = tPos.getY(i);
+        const ny = (y + 5.25) / 10.5;
+        const flare = Math.pow(Math.max(0, 1 - ny * 2.8), 2.0) * 0.35;
+        const bendX = Math.sin(ny * Math.PI) * 0.25;
+        tPos.setX(i, tPos.getX(i) * (1 + flare) + bendX);
+        tPos.setZ(i, tPos.getZ(i) * (1 + flare));
+      }
+      mainTrunk.translate(0, 5.25, 0);
+      trunkParts.push({ geo: mainTrunk, partId: 0 });
+
+      // 5 spreading primary limbs
+      const branchConfigs = [
+        { y: 6.2, rx: 0.72, ry: 0.2, len: 4.4, rTop: 0.08, rBot: 0.24 },
+        { y: 7.0, rx: 0.68, ry: 1.5, len: 4.1, rTop: 0.08, rBot: 0.22 },
+        { y: 7.6, rx: 0.65, ry: 2.8, len: 3.9, rTop: 0.07, rBot: 0.20 },
+        { y: 8.2, rx: 0.58, ry: 4.1, len: 3.6, rTop: 0.07, rBot: 0.19 },
+        { y: 8.8, rx: 0.52, ry: 5.3, len: 3.2, rTop: 0.06, rBot: 0.17 }
+      ];
+
+      for (const b of branchConfigs) {
+        const limb = new THREE.CylinderGeometry(b.rTop, b.rBot, b.len, 6, 1);
+        limb.translate(0, b.len * 0.5, 0);
+        limb.rotateZ(b.rx);
+        limb.rotateY(b.ry);
+        limb.translate(0.12, b.y, 0);
+        trunkParts.push({ geo: limb, partId: 0 });
+      }
+
+      // Lush multi-clustered organic foliage crown
+      const canopyParts = [];
+      const clusterSpecs = [
+        [0.0, 11.8, 0.0, 3.6, 2.5, 3.6],
+        [-2.7, 9.8, 1.2, 2.8, 2.0, 2.8],
+        [2.6, 10.1, -1.1, 2.9, 2.1, 2.8],
+        [1.1, 9.6, 2.6, 2.6, 1.9, 2.6],
+        [-1.3, 10.4, -2.5, 2.7, 2.0, 2.7],
+        [0.3, 13.4, 0.2, 2.5, 1.9, 2.5],
+        [-2.4, 11.4, -1.4, 2.3, 1.8, 2.3],
+        [2.3, 11.5, 1.5, 2.4, 1.8, 2.4],
+        [0.0, 8.6, 2.9, 2.1, 1.5, 2.1],
+        [-2.9, 8.8, -0.6, 2.0, 1.5, 2.0]
+      ];
+
+      for (let c = 0; c < clusterSpecs.length; c++) {
+        const [cx, cy, cz, sx, sy, sz] = clusterSpecs[c];
+        const blob = new THREE.IcosahedronGeometry(1.0, 1);
+        const bPos = blob.attributes.position;
+        for (let i = 0; i < bPos.count; i++) {
+          const vx = bPos.getX(i);
+          const vy = bPos.getY(i);
+          const vz = bPos.getZ(i);
+          const ruffle = 0.84 + 0.32 * Math.sin(vx * 4.3 + c) * Math.cos(vz * 4.1 - c);
+          bPos.setXYZ(i, vx * sx * ruffle, vy * sy * ruffle, vz * sz * ruffle);
+        }
+        blob.translate(cx, cy, cz);
+        canopyParts.push({ geo: blob, partId: 1 });
+      }
+
+      return {
+        trunkGeo: mergeParts(trunkParts),
+        canopyGeo: mergeParts(canopyParts)
+      };
+    }
+
+    /* =======================================================================
+       6. VIBRANT 3D PROCEDURAL FLOWER SPECIES (7 LUSH SPECIES)
+       ======================================================================= */
+    const FLOWER_SPECIES = [
+      {
+        id: 'cosmos',
+        colors: ['#FF4D94', '#FF758F', '#FF9F1C', '#FF5E5B', '#FF66C4'],
+        centerColor: '#FFD60A',
+        stemColor: '#2F6E2A',
+        headHeight: 0.84,
+        baseCount: 820,
+        noiseOffset: [1.3, 4.7],
+        buildGeometry() {
+          const parts = [];
+          const stem = new THREE.CylinderGeometry(0.008, 0.013, 0.84, 5, 1);
+          stem.translate(0, 0.42, 0);
+          parts.push({ geo: stem, partId: 0 });
+
+          const center = new THREE.SphereGeometry(0.04, 7, 5);
+          center.scale(1, 0.55, 1);
+          center.translate(0, 0.84, 0);
+          parts.push({ geo: center, partId: 2 });
+
+          for (let i = 0; i < 8; i++) {
+            const p = createCurvedPetal(0.155, 0.076, 0.028, 0.022);
+            p.rotateX(-0.18);
+            p.rotateY((i / 8) * Math.PI * 2);
+            p.translate(0, 0.84, 0);
+            parts.push({ geo: p, partId: 1 });
+          }
+          return mergeParts(parts);
+        }
+      },
+      {
+        id: 'poppy',
+        colors: ['#FF1E42', '#FF3B30', '#FF5722', '#E01E37', '#FF2E63'],
+        centerColor: '#1C1116',
+        stemColor: '#316E2E',
+        headHeight: 0.72,
+        baseCount: 740,
+        noiseOffset: [8.2, 2.1],
+        buildGeometry() {
+          const parts = [];
+          const stem = new THREE.CylinderGeometry(0.008, 0.012, 0.72, 5, 1);
+          stem.translate(0, 0.36, 0);
+          parts.push({ geo: stem, partId: 0 });
+
+          const center = new THREE.SphereGeometry(0.036, 7, 5);
+          center.translate(0, 0.73, 0);
+          parts.push({ geo: center, partId: 2 });
+
+          for (let i = 0; i < 4; i++) {
+            const p = createCurvedPetal(0.155, 0.148, 0.065, -0.02);
+            p.rotateX(-0.55);
+            p.rotateY((i / 4) * Math.PI * 2 + 0.2);
+            p.translate(0, 0.71, 0);
+            parts.push({ geo: p, partId: 1 });
+          }
+          return mergeParts(parts);
+        }
+      },
+      {
+        id: 'daisy',
+        colors: ['#FFFFFF', '#FFF8E7', '#FFF0F5'],
+        centerColor: '#FFB703',
+        stemColor: '#36752D',
+        headHeight: 0.60,
+        baseCount: 840,
+        noiseOffset: [15.4, 9.8],
+        buildGeometry() {
+          const parts = [];
+          const stem = new THREE.CylinderGeometry(0.007, 0.011, 0.60, 5, 1);
+          stem.translate(0, 0.30, 0);
+          parts.push({ geo: stem, partId: 0 });
+
+          const center = new THREE.SphereGeometry(0.042, 7, 5);
+          center.scale(1, 0.48, 1);
+          center.translate(0, 0.60, 0);
+          parts.push({ geo: center, partId: 2 });
+
+          for (let i = 0; i < 12; i++) {
+            const p = createCurvedPetal(0.13, 0.036, 0.014, 0.016);
+            p.rotateX(-0.08);
+            p.rotateY((i / 12) * Math.PI * 2);
+            p.translate(0, 0.60, 0);
+            parts.push({ geo: p, partId: 1 });
+          }
+          return mergeParts(parts);
+        }
+      },
+      {
+        id: 'lavender',
+        colors: ['#A855F7', '#9333EA', '#C084FC', '#8B5CF6', '#D946EF'],
+        centerColor: '#E9D5FF',
+        stemColor: '#3E6E42',
+        headHeight: 0.90,
+        baseCount: 780,
+        noiseOffset: [22.1, 3.6],
+        buildGeometry() {
+          const parts = [];
+          const stem = new THREE.CylinderGeometry(0.006, 0.01, 0.86, 5, 1);
+          stem.translate(0, 0.43, 0);
+          parts.push({ geo: stem, partId: 0 });
+
+          for (let tier = 0; tier < 6; tier++) {
+            const y = 0.60 + tier * 0.056;
+            const r = 0.044 * (1 - tier * 0.1);
+            const floret = new THREE.DodecahedronGeometry(r, 0);
+            floret.scale(1, 1.38, 1);
+            floret.translate(0, y, 0);
+            parts.push({ geo: floret, partId: 1 });
+          }
+          return mergeParts(parts);
+        }
+      },
+      {
+        id: 'sunflower',
+        colors: ['#FFC300', '#FFB703', '#FFD60A', '#FFAA00'],
+        centerColor: '#331B0E',
+        stemColor: '#2E6224',
+        headHeight: 1.14,
+        baseCount: 440,
+        noiseOffset: [31.7, 14.2],
+        buildGeometry() {
+          const parts = [];
+          const stem = new THREE.CylinderGeometry(0.013, 0.02, 1.14, 6, 1);
+          stem.translate(0, 0.57, 0);
+          parts.push({ geo: stem, partId: 0 });
+
+          const center = new THREE.SphereGeometry(0.078, 8, 6);
+          center.scale(1, 0.42, 1);
+          center.rotateX(0.35);
+          center.translate(0, 1.14, 0);
+          parts.push({ geo: center, partId: 2 });
+
+          for (let i = 0; i < 14; i++) {
+            const p = createCurvedPetal(0.165, 0.048, 0.016, 0.026);
+            p.rotateY((i / 14) * Math.PI * 2);
+            p.rotateX(0.35);
+            p.translate(0, 1.14, 0);
+            parts.push({ geo: p, partId: 1 });
+          }
+          return mergeParts(parts);
+        }
+      },
+      {
+        id: 'tulip',
+        colors: ['#FF4D6D', '#FF8FA3', '#FFD166', '#FFFDF8', '#FF758F'],
+        centerColor: '#FFE066',
+        stemColor: '#326F32',
+        headHeight: 0.70,
+        baseCount: 620,
+        noiseOffset: [42.0, 27.5],
+        buildGeometry() {
+          const parts = [];
+          const stem = new THREE.CylinderGeometry(0.009, 0.013, 0.64, 5, 1);
+          stem.translate(0, 0.32, 0);
+          parts.push({ geo: stem, partId: 0 });
+
+          for (let i = 0; i < 6; i++) {
+            const p = createCurvedPetal(0.16, 0.084, 0.046, -0.04);
+            p.rotateX(-1.12);
+            p.rotateY((i / 6) * Math.PI * 2);
+            p.translate(0, 0.62, 0);
+            parts.push({ geo: p, partId: 1 });
+          }
+          return mergeParts(parts);
+        }
+      },
+      {
+        id: 'iris',
+        colors: ['#3A86FF', '#4361EE', '#4CC9F0', '#5E60CE', '#7209B7'],
+        centerColor: '#FFD60A',
+        stemColor: '#2F6A30',
+        headHeight: 0.92,
+        baseCount: 580,
+        noiseOffset: [53.4, 19.1],
+        buildGeometry() {
+          const parts = [];
+          const stem = new THREE.CylinderGeometry(0.009, 0.014, 0.88, 5, 1);
+          stem.translate(0, 0.44, 0);
+          parts.push({ geo: stem, partId: 0 });
+
+          for (let i = 0; i < 3; i++) {
+            const fall = createCurvedPetal(0.155, 0.074, 0.022, 0.08);
+            fall.rotateX(0.25);
+            fall.rotateY((i / 3) * Math.PI * 2);
+            fall.translate(0, 0.88, 0);
+            parts.push({ geo: fall, partId: 1 });
+          }
+          for (let i = 0; i < 3; i++) {
+            const std = createCurvedPetal(0.145, 0.062, 0.032, -0.02);
+            std.rotateX(-1.05);
+            std.rotateY((i / 3) * Math.PI * 2 + Math.PI / 3);
+            std.translate(0, 0.88, 0);
+            parts.push({ geo: std, partId: 1 });
+          }
+          const beard = new THREE.SphereGeometry(0.028, 6, 5);
+          beard.translate(0, 0.89, 0);
+          parts.push({ geo: beard, partId: 2 });
+
+          return mergeParts(parts);
+        }
+      }
+    ];
+
+    /* =======================================================================
+       7. PROCEDURAL FOREST ANIMALS (RABBITS & FOREST DEER)
+       ======================================================================= */
+    function createRabbitRig(coatColor = '#C9B199') {
+      const group = new THREE.Group();
+      const furMat = new THREE.MeshStandardMaterial({ color: coatColor, roughness: 0.85 });
+      const tailMat = new THREE.MeshStandardMaterial({ color: '#FFF9F0', roughness: 0.9 });
+      const eyeMat = new THREE.MeshStandardMaterial({ color: '#17110E', roughness: 0.2 });
+
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), furMat);
+      body.scale.set(0.86, 0.82, 1.32);
+      body.position.set(0, 0.14, 0);
+      group.add(body);
+
+      const tail = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 6), tailMat);
+      tail.position.set(0, 0.15, -0.17);
+      group.add(tail);
+
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 0.23, 0.14);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.088, 10, 8), furMat);
+      head.scale.set(0.9, 0.92, 1.1);
+      headGroup.add(head);
+
+      const eyeGeo = new THREE.SphereGeometry(0.012, 6, 6);
+      const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+      leftEye.position.set(0.052, 0.02, 0.068);
+      const rightEye = leftEye.clone();
+      rightEye.position.x = -0.052;
+      headGroup.add(leftEye, rightEye);
+
+      const earGeo = new THREE.CapsuleGeometry(0.018, 0.11, 4, 6);
+      const leftEar = new THREE.Mesh(earGeo, furMat);
+      leftEar.position.set(0.036, 0.11, -0.015);
+      leftEar.rotation.set(-0.22, 0, -0.14);
+
+      const rightEar = new THREE.Mesh(earGeo, furMat);
+      rightEar.position.set(-0.036, 0.11, -0.015);
+      rightEar.rotation.set(-0.22, 0, 0.14);
+
+      headGroup.add(leftEar, rightEar);
+      group.add(headGroup);
+
+      return { group, headGroup, leftEar, rightEar };
+    }
+
+    function createDeerRig(isStag = true, coatHex = '#9E6B43') {
+      const group = new THREE.Group();
+      const coatMat = new THREE.MeshStandardMaterial({ color: coatHex, roughness: 0.82 });
+      const bellyMat = new THREE.MeshStandardMaterial({ color: '#E8D8C3', roughness: 0.88 });
+      const antlerMat = new THREE.MeshStandardMaterial({ color: '#E6D5B8', roughness: 0.6 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: '#1F1612', roughness: 0.35 });
+
+      // Torso
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.82, 6, 10), coatMat);
+      torso.rotation.x = Math.PI / 2;
+      torso.position.set(0, 1.05, 0);
+      group.add(torso);
+
+      // White tail
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.22, 6), bellyMat);
+      tail.rotation.x = -0.6;
+      tail.position.set(0, 1.12, -0.58);
+      group.add(tail);
+
+      // 4 articulated legs
+      const legGeo = new THREE.CylinderGeometry(0.042, 0.028, 0.96, 6);
+      legGeo.translate(0, -0.48, 0);
+      const legCoords = [
+        [-0.14, 0.96,  0.34],
+        [ 0.14, 0.96,  0.34],
+        [-0.14, 0.96, -0.34],
+        [ 0.14, 0.96, -0.34]
+      ];
+      const legs = legCoords.map(([lx, ly, lz]) => {
+        const leg = new THREE.Mesh(legGeo, coatMat);
+        leg.position.set(lx, ly, lz);
+        group.add(leg);
+        return leg;
+      });
+
+      // Neck & Head pivot (for grazing / looking up)
+      const neckPivot = new THREE.Group();
+      neckPivot.position.set(0, 1.16, 0.42);
+
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.14, 0.58, 8), coatMat);
+      neck.position.set(0, 0.24, 0.12);
+      neck.rotation.x = 0.42;
+      neckPivot.add(neck);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 7), coatMat);
+      head.scale.set(0.85, 0.85, 1.45);
+      head.position.set(0, 0.50, 0.30);
+      neckPivot.add(head);
+
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 6), darkMat);
+      nose.position.set(0, 0.47, 0.47);
+      neckPivot.add(nose);
+
+      const earGeo = new THREE.ConeGeometry(0.045, 0.17, 5);
+      const lEar = new THREE.Mesh(earGeo, coatMat);
+      lEar.position.set(0.09, 0.62, 0.22);
+      lEar.rotation.set(-0.2, 0, -0.55);
+      const rEar = new THREE.Mesh(earGeo, coatMat);
+      rEar.position.set(-0.09, 0.62, 0.22);
+      rEar.rotation.set(-0.2, 0, 0.55);
+      neckPivot.add(lEar, rEar);
+
+      if (isStag) {
+        for (const side of [-1, 1]) {
+          const mainBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.022, 0.48, 5), antlerMat);
+          mainBeam.position.set(side * 0.12, 0.78, 0.20);
+          mainBeam.rotation.set(-0.25, 0, -side * 0.45);
+          neckPivot.add(mainBeam);
+
+          const tine = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.014, 0.22, 5), antlerMat);
+          tine.position.set(side * 0.19, 0.84, 0.26);
+          tine.rotation.set(0.45, 0, -side * 0.2);
+          neckPivot.add(tine);
+        }
+      }
+
+      group.add(neckPivot);
+      return { group, neckPivot, legs };
+    }
+
+    /* =======================================================================
+       8. WEBAUDIO FOREST AMBIENCE (BREEZE, RUSTLE & SOFT BIRDSONG)
+       ======================================================================= */
+    class ForestAmbience {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.enabled = false;
+        this.chirpTimer = null;
+      }
+
+      init() {
+        if (this.ctx) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AudioCtx();
+
+        const sampleRate = this.ctx.sampleRate;
+        const len = sampleRate * 4;
+        const buffer = this.ctx.createBuffer(2, len, sampleRate);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = buffer.getChannelData(ch);
+          let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+          for (let i = 0; i < len; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.99886 * b0 + white * 0.0555179;
+            b1 = 0.99332 * b1 + white * 0.0750759;
+            b2 = 0.96900 * b2 + white * 0.1538520;
+            b3 = 0.86650 * b3 + white * 0.3104856;
+            b4 = 0.55000 * b4 + white * 0.5329522;
+            b5 = -0.7616 * b5 - white * 0.0168980;
+            data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.042;
+            b6 = white * 0.115926;
+          }
+        }
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        noise.loop = true;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 380;
+
+        const lfo = this.ctx.createOscillator();
+        lfo.frequency.value = 0.16;
+        const lfoGain = this.ctx.createGain();
+        lfoGain.gain.value = 190;
+        lfo.connect(lfoGain);
+        lfoGain.connect(filter.frequency);
+        lfo.start();
+
+        const rustleFilter = this.ctx.createBiquadFilter();
+        rustleFilter.type = 'bandpass';
+        rustleFilter.frequency.value = 1850;
+        rustleFilter.Q.value = 1.2;
+        const rustleGain = this.ctx.createGain();
+        rustleGain.gain.value = 0.22;
+
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 0.0;
+
+        noise.connect(filter);
+        filter.connect(this.masterGain);
+        noise.connect(rustleFilter);
+        rustleFilter.connect(rustleGain);
+        rustleGain.connect(this.masterGain);
+        this.masterGain.connect(this.ctx.destination);
+        noise.start();
+      }
+
+      scheduleChirp() {
+        if (!this.enabled || !this.ctx) return;
+        const delay = 1800 + Math.random() * 4200;
+        this.chirpTimer = setTimeout(() => {
+          if (!this.enabled) return;
+          this.playChirp();
+          this.scheduleChirp();
+        }, delay);
+      }
+
+      playChirp() {
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        const baseFreq = 2400 + Math.random() * 1400;
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.32, now + 0.07);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.92, now + 0.16);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.05, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.2);
+      }
+
+      toggle() {
+        this.init();
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        this.enabled = !this.enabled;
+        this.masterGain.gain.setTargetAtTime(
+          this.enabled ? 0.42 : 0.0,
+          this.ctx.currentTime,
+          0.35
+        );
+        if (this.enabled) {
+          this.scheduleChirp();
+        } else if (this.chirpTimer) {
+          clearTimeout(this.chirpTimer);
+        }
+        return this.enabled;
+      }
+    }
+
+    /* =======================================================================
+       9. MAIN FOREST GARDEN INITIALIZATION
+       ======================================================================= */
+    function initGarden() {
+      const canvas = document.getElementById('garden-canvas');
+      const preset = QUALITY_PRESETS[currentQualityKey];
+
+      const renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        powerPreference: 'high-performance'
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, preset.dpr));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.04;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+      const scene = new THREE.Scene();
+      // Lighter, clearer atmospheric haze so sky & distant trees stay crisp
+      scene.fog = new THREE.FogExp2('#D8C8AE', 0.0052);
+
+      const camera = new THREE.PerspectiveCamera(
+        58,
+        window.innerWidth / window.innerHeight,
+        0.08,
+        680
+      );
+
+      // Crisp sunlit golden-afternoon lighting
+      const hemiLight = new THREE.HemisphereLight('#8EC5FC', '#4A5D2E', 0.85);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight('#FFE0A8', 2.25);
+      sunLight.position.copy(SUN_POSITION);
+      scene.add(sunLight);
+
+      const ambientLight = new THREE.AmbientLight('#FFF2DC', 0.32);
+      scene.add(ambientLight);
+
+      /* ---------------------------------------------------------------------
+         CLEAR GOLDEN-AFTERNOON SKY DOME WITH SOFT SUNLIT CLOUDS
+         --------------------------------------------------------------------- */
+      const skyUniforms = {
+        uSunDir: { value: SUN_DIR },
+        uTime: { value: 0 }
+      };
+
+      const skyDome = new THREE.Mesh(
+        new THREE.SphereGeometry(540, 36, 24),
+        new THREE.ShaderMaterial({
+          side: THREE.BackSide,
+          depthWrite: false,
+          fog: false,
+          uniforms: skyUniforms,
+          vertexShader: /* glsl */ `
+            varying vec3 vDir;
+            void main() {
+              vDir = normalize(position);
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: /* glsl */ `
+            uniform vec3 uSunDir;
+            uniform float uTime;
+            varying vec3 vDir;
+
+            float hash(vec2 p) {
+              return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+            }
+            float noise(vec2 p) {
+              vec2 i = floor(p);
+              vec2 f = fract(p);
+              f = f * f * (3.0 - 2.0 * f);
+              return mix(
+                mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+                f.y
+              );
+            }
+            float fbm(vec2 p) {
+              float v = 0.0;
+              float a = 0.5;
+              for (int i = 0; i < 4; i++) {
+                v += a * noise(p);
+                p *= 2.05;
+                a *= 0.5;
+              }
+              return v;
+            }
+
+            void main() {
+              vec3 dir = normalize(vDir);
+              float elev = clamp(dir.y, 0.0, 1.0);
+
+              // Clearer cerulean zenith, fresh azure mid-sky, warm sunlit horizon
+              vec3 horizonCol = vec3(0.98, 0.84, 0.66);
+              vec3 midSkyCol  = vec3(0.48, 0.73, 0.95);
+              vec3 zenithCol  = vec3(0.16, 0.42, 0.80);
+
+              vec3 sky = mix(horizonCol, midSkyCol, pow(elev, 0.36));
+              sky = mix(sky, zenithCol, pow(elev, 0.92));
+
+              // Soft sunlit wispy clouds high in the clear sky
+              if (dir.y > 0.04) {
+                vec2 cloudUv = dir.xz / (dir.y + 0.22) * 1.45 + vec2(uTime * 0.008, uTime * 0.004);
+                float c = fbm(cloudUv);
+                float cloudMask = smoothstep(0.56, 0.80, c) * smoothstep(0.04, 0.26, dir.y);
+                vec3 cloudCol = mix(vec3(1.0, 0.98, 0.95), vec3(1.0, 0.89, 0.74), pow(max(0.0, dot(dir, normalize(uSunDir))), 2.0));
+                sky = mix(sky, cloudCol, cloudMask * 0.52);
+              }
+
+              // Clean warm sun glow
+              float sunAmt = max(0.0, dot(dir, normalize(uSunDir)));
+              float softHalo = pow(sunAmt, 6.0) * 0.16;
+              float innerGlow = pow(sunAmt, 48.0) * 0.34;
+              float sunDisc = smoothstep(0.9985, 0.9995, sunAmt) * 0.65;
+
+              vec3 col = sky + vec3(1.0, 0.93, 0.76) * (softHalo + innerGlow + sunDisc);
+              col = clamp(col, 0.0, 1.38);
+              if (any(isnan(col))) col = midSkyCol;
+              gl_FragColor = vec4(col, 1.0);
+            }
+          `
+        })
+      );
+      scene.add(skyDome);
+
+      /* ---------------------------------------------------------------------
+         RICH FOREST-GLADE TERRAIN
+         --------------------------------------------------------------------- */
+      const terrainGeo = new THREE.PlaneGeometry(760, 760, 128, 128);
+      terrainGeo.rotateX(-Math.PI / 2);
+      const tPos = terrainGeo.attributes.position;
+      const tCol = new Float32Array(tPos.count * 3);
+      const gladeCol = new THREE.Color('#2E521F');
+      const forestFloorCol = new THREE.Color('#1E3618');
+      const pathDirtCol = new THREE.Color('#5A4A35');
+      const blendCol = new THREE.Color();
+
+      for (let i = 0; i < tPos.count; i++) {
+        const x = tPos.getX(i);
+        const z = tPos.getZ(i) - 115;
+        tPos.setZ(i, z);
+        tPos.setY(i, getTerrainHeight(x, z));
+
+        const dPath = getDistanceToPath(x, z);
+        const n = valueNoise2D(x * 0.06, z * 0.06);
+        if (dPath < 1.3) {
+          blendCol.copy(pathDirtCol).lerp(gladeCol, THREE.MathUtils.clamp((dPath - 0.35) / 0.95, 0, 1));
+        } else {
+          const forestMix = THREE.MathUtils.clamp((dPath - 10) / 22, 0, 1);
+          blendCol.copy(gladeCol).lerp(forestFloorCol, forestMix * 0.75 + n * 0.25);
+        }
+        tCol[i * 3] = blendCol.r;
+        tCol[i * 3 + 1] = blendCol.g;
+        tCol[i * 3 + 2] = blendCol.b;
+      }
+      terrainGeo.setAttribute('color', new THREE.BufferAttribute(tCol, 3));
+      sanitizeNormals(terrainGeo);
+
+      const terrainMesh = new THREE.Mesh(
+        terrainGeo,
+        new THREE.MeshStandardMaterial({
+          vertexColors: true,
+          roughness: 0.94,
+          metalness: 0.0
+        })
+      );
+      scene.add(terrainMesh);
+
+      /* ---------------------------------------------------------------------
+         BIG FOREST TREES (INSTANCED TRUNKS + SWAYING LUSH CANOPIES)
+         --------------------------------------------------------------------- */
+      const { trunkGeo, canopyGeo } = buildBigTreeGeometries();
+      const MAX_TREES = QUALITY_PRESETS.high.treeCount;
+
+      const treeUniforms = {
+        uTime: { value: 0 },
+        uSunDir: { value: SUN_DIR }
+      };
+
+      const trunkMat = new THREE.MeshStandardMaterial({
+        color: '#4B3626',
+        roughness: 0.92,
+        metalness: 0.0
+      });
+
+      const canopyMat = new THREE.MeshStandardMaterial({
+        color: '#FFFFFF',
+        roughness: 0.72,
+        metalness: 0.0
+      });
+
+      canopyMat.onBeforeCompile = (shader) => {
+        shader.uniforms.uTime = treeUniforms.uTime;
+        shader.uniforms.uSunDir = treeUniforms.uSunDir;
+
+        shader.vertexShader =
+          `
+          uniform float uTime;
+          varying float vCrownH;
+          varying vec3 vLeafWorldPos;
+          ${WIND_GLSL}
+          ` + shader.vertexShader;
+
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          `
+          #include <begin_vertex>
+          vCrownH = clamp((transformed.y - 7.0) / 7.5, 0.0, 1.0);
+          vec4 leafW = instanceMatrix * vec4(transformed, 1.0);
+          vec3 crownSway = getWind(leafW.xyz * 0.4, uTime * 0.75, 1.25) * (0.4 + vCrownH * 0.9);
+          transformed += crownSway;
+          vLeafWorldPos = (instanceMatrix * vec4(transformed, 1.0)).xyz;
+          `
+        );
+
+        shader.fragmentShader =
+          `
+          uniform vec3 uSunDir;
+          varying float vCrownH;
+          varying vec3 vLeafWorldPos;
+          ` + shader.fragmentShader;
+
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <dither_fragment>',
+          `
+          #include <dither_fragment>
+          vec3 vDirL = normalize(vLeafWorldPos - cameraPosition);
+          float sunThru = pow(max(0.0, dot(vDirL, normalize(uSunDir))), 2.6);
+          gl_FragColor.rgb *= mix(0.62, 1.18, vCrownH);
+          gl_FragColor.rgb += vec3(0.75, 0.82, 0.25) * sunThru * 0.24;
+          if (any(isnan(gl_FragColor.rgb))) gl_FragColor = vec4(0.16, 0.34, 0.14, 1.0);
+          `
+        );
+      };
+
+      const trunkMesh = new THREE.InstancedMesh(trunkGeo, trunkMat, MAX_TREES);
+      const canopyMesh = new THREE.InstancedMesh(canopyGeo, canopyMat, MAX_TREES);
+      const dummy = new THREE.Object3D();
+      const tmpColor = new THREE.Color();
+
+      const foliagePalette = ['#2B5D27', '#356E2C', '#244F22', '#3F7A2E', '#4C8431', '#2D612D'];
+      const barkPalette = ['#4E3727', '#422F22', '#5A412F', '#3A291E'];
+
+      let treesPlaced = 0;
+      let treeAttempts = 0;
+      const treePositions = [];
+
+      while (treesPlaced < MAX_TREES && treeAttempts < MAX_TREES * 14) {
+        treeAttempts++;
+        const t = Math.random();
+        const anchor = walkPath.getPoint(t);
+        const side = Math.random() < 0.5 ? -1 : 1;
+
+        // Keep an open sunlit flower glade (~9.5m) around the path, dense forest beyond
+        const isEdgeTree = treesPlaced < 75;
+        const lateral = isEdgeTree
+          ? 9.5 + Math.random() * 14.0
+          : 22.0 + Math.random() * 78.0;
+        const zJitter = (Math.random() - 0.5) * 34.0;
+        const x = anchor.x + side * lateral;
+        const z = anchor.z + zJitter;
+
+        if (getDistanceToPath(x, z) < 8.8) continue;
+
+        // Avoid overlapping tree trunks
+        let tooClose = false;
+        for (let k = 0; k < treePositions.length; k++) {
+          const tp = treePositions[k];
+          const dx = x - tp.x;
+          const dz = z - tp.z;
+          if (dx * dx + dz * dz < 28.0) {
+            tooClose = true;
+            break;
+          }
+        }
+        if (tooClose) continue;
+
+        const y = getTerrainHeight(x, z) - 0.25;
+        const scaleH = 1.05 + Math.random() * 0.85; // Towering 15m - 26m forest trees
+        const scaleW = 0.92 + Math.random() * 0.55;
+
+        dummy.position.set(x, y, z);
+        dummy.rotation.set(
+          (Math.random() - 0.5) * 0.06,
+          Math.random() * Math.PI * 2,
+          (Math.random() - 0.5) * 0.06
+        );
+        dummy.scale.set(scaleW, scaleH, scaleW);
+        dummy.updateMatrix();
+
+        trunkMesh.setMatrixAt(treesPlaced, dummy.matrix);
+        canopyMesh.setMatrixAt(treesPlaced, dummy.matrix);
+
+        tmpColor.set(barkPalette[treesPlaced % barkPalette.length]);
+        trunkMesh.setColorAt(treesPlaced, tmpColor);
+
+        tmpColor.set(foliagePalette[treesPlaced % foliagePalette.length]).offsetHSL(
+          (Math.random() - 0.5) * 0.03,
+          (Math.random() - 0.5) * 0.08,
+          (Math.random() - 0.5) * 0.06
+        );
+        canopyMesh.setColorAt(treesPlaced, tmpColor);
+
+        treePositions.push({ x, z });
+        treesPlaced++;
+      }
+
+      trunkMesh.instanceMatrix.needsUpdate = true;
+      canopyMesh.instanceMatrix.needsUpdate = true;
+      if (trunkMesh.instanceColor) trunkMesh.instanceColor.needsUpdate = true;
+      if (canopyMesh.instanceColor) canopyMesh.instanceColor.needsUpdate = true;
+
+      trunkMesh.count = Math.min(treesPlaced, preset.treeCount);
+      canopyMesh.count = Math.min(treesPlaced, preset.treeCount);
+      trunkMesh.frustumCulled = false;
+      canopyMesh.frustumCulled = false;
+      scene.add(trunkMesh, canopyMesh);
+
+      /* ---------------------------------------------------------------------
+         REALISTIC MULTI-SEGMENT CURVED GRASS WITH AO, SHEEN & WIND WAVES
+         --------------------------------------------------------------------- */
+      const MAX_GRASS = QUALITY_PRESETS.high.grassCount;
+      const bladeGeo = new THREE.BufferGeometry();
+      bladeGeo.setAttribute(
+        'position',
+        new THREE.BufferAttribute(
+          new Float32Array([
+            -0.028, 0.00, 0.000,
+             0.028, 0.00, 0.000,
+            -0.022, 0.18, 0.008,
+             0.022, 0.18, 0.008,
+            -0.013, 0.38, 0.028,
+             0.013, 0.38, 0.028,
+             0.000, 0.62, 0.068
+          ]),
+          3
+        )
+      );
+      bladeGeo.setAttribute(
+        'uv',
+        new THREE.BufferAttribute(
+          new Float32Array([
+            0, 0.0,  1, 0.0,
+            0, 0.33, 1, 0.33,
+            0, 0.68, 1, 0.68,
+            0.5, 1.0
+          ]),
+          2
+        )
+      );
+      bladeGeo.setIndex([
+        0, 1, 2,  2, 1, 3,
+        2, 3, 4,  4, 3, 5,
+        4, 5, 6
+      ]);
+      sanitizeNormals(bladeGeo);
+
+      const grassUniforms = {
+        uTime: { value: 0 },
+        uSunDir: { value: SUN_DIR }
+      };
+
+      const grassMat = new THREE.MeshStandardMaterial({
+        color: '#FFFFFF',
+        roughness: 0.58,
+        metalness: 0.02,
+        side: THREE.DoubleSide
+      });
+
+      grassMat.onBeforeCompile = (shader) => {
+        shader.uniforms.uTime = grassUniforms.uTime;
+        shader.uniforms.uSunDir = grassUniforms.uSunDir;
+
+        shader.vertexShader =
+          `
+          uniform float uTime;
+          varying float vTip;
+          varying float vBladeEdge;
+          varying vec3 vWorldPosGrass;
+          varying vec3 vGrassNormalW;
+          ${WIND_GLSL}
+          ` + shader.vertexShader;
+
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          `
+          #include <begin_vertex>
+          vTip = clamp(uv.y, 0.0, 1.0);
+          vBladeEdge = abs(uv.x - 0.5) * 2.0;
+          vec4 instWorld = instanceMatrix * vec4(transformed, 1.0);
+          vec3 wSway = getWind(instWorld.xyz, uTime, 0.92) * (vTip * vTip);
+          // Natural graceful arch + wind bend
+          transformed += wSway;
+          transformed.z += vTip * vTip * 0.03;
+          vWorldPosGrass = (instanceMatrix * vec4(transformed, 1.0)).xyz;
+          vGrassNormalW = normalize(mat3(instanceMatrix) * objectNormal);
+          `
+        );
+
+        shader.fragmentShader =
+          `
+          uniform vec3 uSunDir;
+          varying float vTip;
+          varying float vBladeEdge;
+          varying vec3 vWorldPosGrass;
+          varying vec3 vGrassNormalW;
+          ` + shader.fragmentShader;
+
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <dither_fragment>',
+          `
+          #include <dither_fragment>
+          vec3 sunD = normalize(uSunDir);
+          vec3 viewDirG = normalize(vWorldPosGrass - cameraPosition);
+
+          // Realistic base ambient occlusion & sunlit chartreuse tip gradient
+          float ao = mix(0.32, 1.18, pow(vTip, 0.72));
+          vec3 tipTint = mix(vec3(0.75, 0.88, 0.68), vec3(1.12, 1.18, 0.72), vTip);
+          gl_FragColor.rgb *= ao * tipTint;
+
+          // Subtle glossy sunlit sheen along blade edges + warm backlit glow
+          float towardSun = pow(max(0.0, dot(viewDirG, sunD)), 2.4);
+          float specSheen = pow(max(0.0, dot(normalize(vGrassNormalW), normalize(sunD - viewDirG))), 10.0);
+          float tipMask = smoothstep(0.32, 1.0, vTip);
+
+          gl_FragColor.rgb += vec3(0.95, 0.84, 0.44) * tipMask * (0.08 + towardSun * 0.36);
+          gl_FragColor.rgb += vec3(0.95, 0.96, 0.76) * specSheen * (0.14 * vTip);
+          gl_FragColor.rgb *= mix(0.92, 1.04, vBladeEdge);
+
+          if (any(isnan(gl_FragColor.rgb))) gl_FragColor = vec4(0.22, 0.42, 0.16, 1.0);
+          `
+        );
+      };
+
+      const grassMesh = new THREE.InstancedMesh(bladeGeo, grassMat, MAX_GRASS);
+      let grassPlaced = 0;
+      let grassAttempts = 0;
+
+      while (grassPlaced < MAX_GRASS && grassAttempts < MAX_GRASS * 3) {
+        grassAttempts++;
+        const t = Math.random();
+        const anchor = walkPath.getPoint(t);
+        const spread = Math.random() < 0.76 ? 16 : 44;
+        const angle = Math.random() * Math.PI * 2;
+        const radius = 0.5 + Math.pow(Math.random(), 0.72) * spread;
+        const x = anchor.x + Math.cos(angle) * radius;
+        const z = anchor.z + Math.sin(angle) * radius;
+
+        if (getDistanceToPath(x, z) < 0.52) continue;
+
+        const clump = valueNoise2D(x * 0.35, z * 0.35);
+        const y = getTerrainHeight(x, z);
+        dummy.position.set(x, y, z);
+        dummy.rotation.set(
+          (Math.random() - 0.5) * 0.24,
+          Math.random() * Math.PI * 2,
+          (Math.random() - 0.5) * 0.24
+        );
+        const sY = (0.55 + clump * 0.65) + Math.random() * 0.45;
+        const sXZ = 0.75 + Math.random() * 0.55;
+        dummy.scale.set(sXZ, sY, sXZ);
+        dummy.updateMatrix();
+        grassMesh.setMatrixAt(grassPlaced, dummy.matrix);
+
+        // Rich multi-tone natural meadow greens
+        tmpColor.set('#3A6F26').offsetHSL(
+          (clump - 0.5) * 0.06 + (Math.random() - 0.5) * 0.03,
+          (Math.random() - 0.5) * 0.12,
+          (clump - 0.5) * 0.09 + (Math.random() - 0.5) * 0.05
+        );
+        grassMesh.setColorAt(grassPlaced, tmpColor);
+        grassPlaced++;
+      }
+      grassMesh.instanceMatrix.needsUpdate = true;
+      if (grassMesh.instanceColor) grassMesh.instanceColor.needsUpdate = true;
+      grassMesh.count = Math.min(grassPlaced, preset.grassCount);
+      grassMesh.frustumCulled = false;
+      scene.add(grassMesh);
+
+      /* ---------------------------------------------------------------------
+         VIBRANT 3D PROCEDURAL FLOWERS (NO INFO CARDS)
+         --------------------------------------------------------------------- */
+      const flowerUniforms = {
+        uTime: { value: 0 },
+        uSunDir: { value: SUN_DIR }
+      };
+
+      const flowerSpeciesMeshes = [];
+      const flowerLandingSpots = []; // Used only for butterflies to land on
+
+      for (const species of FLOWER_SPECIES) {
+        const geo = species.buildGeometry();
+        const maxCount = species.baseCount;
+        const stemCol = new THREE.Color(species.stemColor);
+        const centerCol = new THREE.Color(species.centerColor);
+
+        const mat = new THREE.MeshStandardMaterial({
+          color: '#FFFFFF',
+          roughness: 0.48,
+          metalness: 0.02,
+          side: THREE.DoubleSide
+        });
+
+        mat.onBeforeCompile = (shader) => {
+          shader.uniforms.uTime = flowerUniforms.uTime;
+          shader.uniforms.uSunDir = flowerUniforms.uSunDir;
+          shader.uniforms.uStemColor = { value: stemCol };
+          shader.uniforms.uCenterColor = { value: centerCol };
+
+          shader.vertexShader =
+            `
+            attribute float aPart;
+            uniform float uTime;
+            varying float vPart;
+            varying vec3 vFlowerWorldPos;
+            varying vec3 vFlowerNormalW;
+            ${WIND_GLSL}
+            ` + shader.vertexShader;
+
+          shader.vertexShader = shader.vertexShader.replace(
+            '#include <begin_vertex>',
+            `
+            #include <begin_vertex>
+            vPart = aPart;
+            vec4 instW = instanceMatrix * vec4(transformed, 1.0);
+            float hFactor = clamp(transformed.y, 0.0, 1.4);
+            vec3 sway = getWind(instW.xyz, uTime, 0.88) * (hFactor * hFactor);
+            transformed += sway;
+            vFlowerWorldPos = (instanceMatrix * vec4(transformed, 1.0)).xyz;
+            vFlowerNormalW = normalize(mat3(instanceMatrix) * objectNormal);
+            `
+          );
+
+          shader.fragmentShader =
+            `
+            uniform vec3 uSunDir;
+            uniform vec3 uStemColor;
+            uniform vec3 uCenterColor;
+            varying float vPart;
+            varying vec3 vFlowerWorldPos;
+            varying vec3 vFlowerNormalW;
+            ` + shader.fragmentShader;
+
+          shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <color_fragment>',
+            `
+            #include <color_fragment>
+            if (vPart < 0.5) {
+              diffuseColor.rgb = uStemColor;
+            } else if (vPart > 1.5) {
+              diffuseColor.rgb = uCenterColor;
+            }
+            `
+          );
+
+          shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <dither_fragment>',
+            `
+            #include <dither_fragment>
+            if (vPart > 0.5 && vPart < 1.5) {
+              vec3 vDir = normalize(vFlowerWorldPos - cameraPosition);
+              float sunBack = pow(max(0.0, dot(vDir, normalize(uSunDir))), 2.2);
+              float rim = 1.0 - abs(dot(normalize(vFlowerNormalW), vDir));
+              // Vibrant backlit petal radiance
+              gl_FragColor.rgb += diffuseColor.rgb * (0.14 + sunBack * 0.42 + rim * 0.14);
+            }
+            if (any(isnan(gl_FragColor.rgb))) gl_FragColor = vec4(diffuseColor.rgb, 1.0);
+            `
+          );
+        };
+
+        const mesh = new THREE.InstancedMesh(geo, mat, maxCount);
+        const [nOffX, nOffZ] = species.noiseOffset;
+
+        let placed = 0;
+        let attempts = 0;
+        while (placed < maxCount && attempts < maxCount * 14) {
+          attempts++;
+          const t = Math.random();
+          const anchor = walkPath.getPoint(t);
+          const side = Math.random() < 0.5 ? -1 : 1;
+          const lateral = 0.55 + Math.pow(Math.random(), 1.2) * 24.0;
+          const alongJitter = (Math.random() - 0.5) * 14.0;
+          const x = anchor.x + side * lateral;
+          const z = anchor.z + alongJitter;
+
+          if (getDistanceToPath(x, z) < 0.55) continue;
+
+          const drift = valueNoise2D(x * 0.085 + nOffX, z * 0.085 + nOffZ);
+          if (drift < 0.42 && Math.random() > 0.18) continue;
+
+          const y = getTerrainHeight(x, z);
+          const scale = 0.85 + Math.random() * 0.48;
+
+          dummy.position.set(x, y, z);
+          dummy.rotation.set(
+            (Math.random() - 0.5) * 0.14,
+            Math.random() * Math.PI * 2,
+            (Math.random() - 0.5) * 0.14
+          );
+          dummy.scale.setScalar(scale);
+          dummy.updateMatrix();
+          mesh.setMatrixAt(placed, dummy.matrix);
+
+          const hex = species.colors[Math.floor(Math.random() * species.colors.length)];
+          tmpColor.set(hex).offsetHSL(
+            (Math.random() - 0.5) * 0.025,
+            0.05 + (Math.random() - 0.5) * 0.05,
+            (Math.random() - 0.5) * 0.05
+          );
+          mesh.setColorAt(placed, tmpColor);
+
+          if (placed % 2 === 0) {
+            flowerLandingSpots.push({
+              height: species.headHeight * scale,
+              headPos: new THREE.Vector3(x, y + species.headHeight * scale, z)
+            });
+          }
+          placed++;
+        }
+
+        mesh.instanceMatrix.needsUpdate = true;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+        mesh.count = Math.floor(placed * preset.flowerMultiplier);
+        mesh.frustumCulled = false;
+        mesh.userData = { maxPlaced: placed };
+        scene.add(mesh);
+        flowerSpeciesMeshes.push(mesh);
+      }
+
+      /* ---------------------------------------------------------------------
+         VIBRANT FAR-GLADE FLOWER SPRITES
+         --------------------------------------------------------------------- */
+      const MAX_SPRITES = QUALITY_PRESETS.high.spriteCount;
+      const spritePos = new Float32Array(MAX_SPRITES * 3);
+      const spriteCol = new Float32Array(MAX_SPRITES * 3);
+      const spriteSize = new Float32Array(MAX_SPRITES);
+
+      const horizonPalette = [
+        '#FF4D94', '#FF2E54', '#FFFFFF', '#A855F7',
+        '#FFC300', '#3A86FF', '#FF758F', '#FF9F1C', '#4CC9F0'
+      ].map((c) => new THREE.Color(c));
+
+      let sIdx = 0;
+      let sAttempts = 0;
+      while (sIdx < MAX_SPRITES && sAttempts < MAX_SPRITES * 3) {
+        sAttempts++;
+        const x = (Math.random() - 0.5) * 380;
+        const z = 40 - Math.random() * 390;
+        if (getDistanceToPath(x, z) < 5.0) continue;
+
+        const y = getTerrainHeight(x, z) + 0.35 + Math.random() * 0.68;
+        spritePos[sIdx * 3] = x;
+        spritePos[sIdx * 3 + 1] = y;
+        spritePos[sIdx * 3 + 2] = z;
+
+        const patchVal = valueNoise2D(x * 0.036, z * 0.036);
+        const colIndex = Math.min(
+          horizonPalette.length - 1,
+          Math.floor(patchVal * horizonPalette.length)
+        );
+        const col = horizonPalette[colIndex];
+        spriteCol[sIdx * 3] = col.r;
+        spriteCol[sIdx * 3 + 1] = col.g;
+        spriteCol[sIdx * 3 + 2] = col.b;
+        spriteSize[sIdx] = 0.25 + Math.random() * 0.28;
+        sIdx++;
+      }
+
+      const spriteGeo = new THREE.BufferGeometry();
+      spriteGeo.setAttribute('position', new THREE.BufferAttribute(spritePos, 3));
+      spriteGeo.setAttribute('aColor', new THREE.BufferAttribute(spriteCol, 3));
+      spriteGeo.setAttribute('aSize', new THREE.BufferAttribute(spriteSize, 1));
+      spriteGeo.setDrawRange(0, Math.min(sIdx, preset.spriteCount));
+
+      const spriteUniforms = {
+        uTime: { value: 0 },
+        uPixelRatio: { value: renderer.getPixelRatio() },
+        uFogColor: { value: scene.fog.color },
+        uFogDensity: { value: scene.fog.density }
+      };
+
+      const spriteMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        uniforms: spriteUniforms,
+        vertexShader: /* glsl */ `
+          attribute vec3 aColor;
+          attribute float aSize;
+          uniform float uTime;
+          uniform float uPixelRatio;
+          varying vec3 vColor;
+          varying float vFogDepth;
+          ${WIND_GLSL}
+          void main() {
+            vColor = aColor;
+            vec3 pos = position + getWind(position, uTime, 0.55) * 0.5;
+            vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+            vFogDepth = -mvPosition.z;
+            gl_PointSize = clamp(aSize * (295.0 / max(1.0, -mvPosition.z)) * uPixelRatio, 1.5, 22.0);
+            gl_Position = projectionMatrix * mvPosition;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform vec3 uFogColor;
+          uniform float uFogDensity;
+          varying vec3 vColor;
+          varying float vFogDepth;
+          void main() {
+            vec2 p = gl_PointCoord - 0.5;
+            float r = length(p);
+            float ang = atan(p.y, p.x);
+            float petalEdge = 0.35 + 0.14 * cos(ang * 5.0);
+            if (r > petalEdge) discard;
+
+            float alpha = smoothstep(petalEdge, petalEdge * 0.42, r);
+            float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * vFogDepth * vFogDepth);
+            vec3 col = mix(vColor * 1.05, uFogColor, clamp(fogFactor, 0.0, 1.0));
+
+            if (any(isnan(col))) discard;
+            gl_FragColor = vec4(col, alpha * 0.92);
+          }
+        `
+      });
+
+      const horizonSprites = new THREE.Points(spriteGeo, spriteMat);
+      horizonSprites.frustumCulled = false;
+      scene.add(horizonSprites);
+
+      /* ---------------------------------------------------------------------
+         FLOATING SUNLIT POLLEN & FOREST FIREFLIES
+         --------------------------------------------------------------------- */
+      const MAX_POLLEN = QUALITY_PRESETS.high.pollenCount;
+      const pollenPos = new Float32Array(MAX_POLLEN * 3);
+      const pollenSeed = new Float32Array(MAX_POLLEN);
+      for (let i = 0; i < MAX_POLLEN; i++) {
+        const pt = walkPath.getPoint(Math.random());
+        pollenPos[i * 3] = pt.x + (Math.random() - 0.5) * 38;
+        pollenPos[i * 3 + 1] = 0.35 + Math.random() * 4.5;
+        pollenPos[i * 3 + 2] = pt.z + (Math.random() - 0.5) * 38;
+        pollenSeed[i] = Math.random() * Math.PI * 2;
+      }
+
+      const pollenGeo = new THREE.BufferGeometry();
+      pollenGeo.setAttribute('position', new THREE.BufferAttribute(pollenPos, 3));
+      pollenGeo.setAttribute('aSeed', new THREE.BufferAttribute(pollenSeed, 1));
+      pollenGeo.setDrawRange(0, preset.pollenCount);
+
+      const pollenMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uTime: { value: 0 },
+          uPixelRatio: { value: renderer.getPixelRatio() }
+        },
+        vertexShader: /* glsl */ `
+          attribute float aSeed;
+          uniform float uTime;
+          uniform float uPixelRatio;
+          varying float vAlpha;
+          void main() {
+            vec3 p = position;
+            p.x += sin(uTime * 0.45 + aSeed) * 0.72;
+            p.y += sin(uTime * 0.72 + aSeed * 1.7) * 0.42;
+            p.z += cos(uTime * 0.38 + aSeed) * 0.72;
+            vec4 mv = modelViewMatrix * vec4(p, 1.0);
+            vAlpha = 0.35 + 0.5 * sin(uTime * 1.8 + aSeed * 3.0);
+            gl_PointSize = clamp((44.0 / max(1.0, -mv.z)) * uPixelRatio, 1.5, 9.5);
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          varying float vAlpha;
+          void main() {
+            float d = length(gl_PointCoord - 0.5);
+            if (d > 0.5) discard;
+            float glow = smoothstep(0.5, 0.05, d);
+            gl_FragColor = vec4(1.0, 0.93, 0.62, glow * vAlpha * 0.72);
+          }
+        `
+      });
+      const pollenPoints = new THREE.Points(pollenGeo, pollenMat);
+      pollenPoints.frustumCulled = false;
+      scene.add(pollenPoints);
+
+      /* ---------------------------------------------------------------------
+         DRIFTING FLOWER PETALS
+         --------------------------------------------------------------------- */
+      const MAX_PETALS = QUALITY_PRESETS.high.petalCount;
+      const driftPetalGeo = createCurvedPetal(0.068, 0.044, 0.015, 0.01);
+      const driftPetalMat = new THREE.MeshStandardMaterial({
+        color: '#FFFFFF',
+        roughness: 0.48,
+        side: THREE.DoubleSide
+      });
+      const driftPetalsMesh = new THREE.InstancedMesh(driftPetalGeo, driftPetalMat, MAX_PETALS);
+      const petalColors = ['#FF758F', '#FFB5A7', '#FFD166', '#FFFFFF', '#C084FC'];
+      const petalAgents = [];
+
+      for (let i = 0; i < MAX_PETALS; i++) {
+        petalAgents.push({
+          x: (Math.random() - 0.5) * 26,
+          y: 0.6 + Math.random() * 3.0,
+          z: 8 - Math.random() * 36,
+          rx: Math.random() * Math.PI,
+          ry: Math.random() * Math.PI,
+          rz: Math.random() * Math.PI,
+          spin: 0.8 + Math.random() * 1.4
+        });
+        tmpColor.set(petalColors[i % petalColors.length]);
+        driftPetalsMesh.setColorAt(i, tmpColor);
+      }
+      if (driftPetalsMesh.instanceColor) driftPetalsMesh.instanceColor.needsUpdate = true;
+      driftPetalsMesh.count = preset.petalCount;
+      driftPetalsMesh.frustumCulled = false;
+      scene.add(driftPetalsMesh);
+
+      /* ---------------------------------------------------------------------
+         BUTTERFLIES (6 VIBRANT COLORS, HINGED WINGS, LANDING AI)
+         --------------------------------------------------------------------- */
+      const MAX_BUTTERFLIES = QUALITY_PRESETS.high.butterflyCount;
+      const BUTTERFLY_COLORS = ['#FFD60A', '#FF6B35', '#00B4D8', '#FF4D94', '#FFFFFF', '#A855F7'];
+
+      const bfGeo = new THREE.BufferGeometry();
+      const bfPos = new Float32Array([
+        0, 0,  0.026,  -0.075, 0.006,  0.050,  -0.054, 0.0, -0.008,
+        0, 0,  0.000,  -0.058, 0.002, -0.008,  -0.038, 0.0, -0.056,
+        0, 0,  0.026,   0.054, 0.0,   -0.008,   0.075, 0.006,  0.050,
+        0, 0,  0.000,   0.038, 0.0,   -0.056,   0.058, 0.002, -0.008
+      ]);
+      const bfSide = new Float32Array([-1, -1, -1, -1, -1, -1, 1, 1, 1, 1, 1, 1]);
+      bfGeo.setAttribute('position', new THREE.BufferAttribute(bfPos, 3));
+      bfGeo.setAttribute('aWingSide', new THREE.BufferAttribute(bfSide, 1));
+      sanitizeNormals(bfGeo);
+
+      const flapPhaseArr = new Float32Array(MAX_BUTTERFLIES);
+      const flapPhaseAttr = new THREE.InstancedBufferAttribute(flapPhaseArr, 1);
+      bfGeo.setAttribute('aFlap', flapPhaseAttr);
+
+      const bfMat = new THREE.MeshStandardMaterial({
+        color: '#FFFFFF',
+        roughness: 0.35,
+        metalness: 0.05,
+        side: THREE.DoubleSide
+      });
+
+      bfMat.onBeforeCompile = (shader) => {
+        shader.vertexShader =
+          `
+          attribute float aWingSide;
+          attribute float aFlap;
+          ` + shader.vertexShader;
+
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          `
+          #include <begin_vertex>
+          float angle = aFlap * aWingSide;
+          float c = cos(angle);
+          float s = sin(angle);
+          float nx = transformed.x * c - transformed.y * s;
+          float ny = transformed.x * s + transformed.y * c;
+          transformed.x = nx;
+          transformed.y = ny;
+          `
+        );
+
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <dither_fragment>',
+          `
+          #include <dither_fragment>
+          gl_FragColor.rgb += diffuseColor.rgb * 0.45;
+          if (any(isnan(gl_FragColor.rgb))) gl_FragColor = vec4(diffuseColor.rgb, 1.0);
+          `
+        );
+      };
+
+      const butterflyMesh = new THREE.InstancedMesh(bfGeo, bfMat, MAX_BUTTERFLIES);
+      const butterflyAgents = [];
+
+      function pickNearbyFlower(origin) {
+        if (flowerLandingSpots.length === 0) return null;
+        let best = null;
+        let bestDist = Infinity;
+        for (let tries = 0; tries < 28; tries++) {
+          const candidate = flowerLandingSpots[Math.floor(Math.random() * flowerLandingSpots.length)];
+          const d = candidate.headPos.distanceTo(origin);
+          if (d < 16 && d < bestDist) {
+            bestDist = d;
+            best = candidate;
+          }
+        }
+        return best;
+      }
+
+      for (let i = 0; i < MAX_BUTTERFLIES; i++) {
+        const startPt = walkPath.getPoint(Math.random() * 0.25);
+        const pos = new THREE.Vector3(
+          startPt.x + (Math.random() - 0.5) * 14,
+          0.9 + Math.random() * 1.2,
+          startPt.z - Math.random() * 16
+        );
+        butterflyAgents.push({
+          pos,
+          vel: new THREE.Vector3(Math.random() - 0.5, 0, -1).normalize(),
+          target: pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 6, 0.2, -4)),
+          state: 'flying',
+          flower: null,
+          timer: 1.5 + Math.random() * 3.5,
+          phase: Math.random() * Math.PI * 2,
+          scale: 0.92 + Math.random() * 0.44,
+          isCruiser: i < 7
+        });
+
+        tmpColor.set(BUTTERFLY_COLORS[i % BUTTERFLY_COLORS.length]);
+        butterflyMesh.setColorAt(i, tmpColor);
+      }
+      if (butterflyMesh.instanceColor) butterflyMesh.instanceColor.needsUpdate = true;
+      butterflyMesh.count = preset.butterflyCount;
+      butterflyMesh.frustumCulled = false;
+      scene.add(butterflyMesh);
+
+      /* ---------------------------------------------------------------------
+         SOARING FOREST SONGBIRDS (INSTANCED FLAPPING WINGS)
+         --------------------------------------------------------------------- */
+      const MAX_BIRDS = QUALITY_PRESETS.high.birdCount;
+      const birdGeo = new THREE.BufferGeometry();
+      const birdPos = new Float32Array([
+        // Body
+        0, 0,  0.14,  -0.03, 0, -0.10,   0.03, 0, -0.10,
+        // Left wing
+        0, 0,  0.04,  -0.28, 0.02, -0.02,  -0.02, 0, -0.08,
+        // Right wing
+        0, 0,  0.04,   0.02, 0, -0.08,   0.28, 0.02, -0.02
+      ]);
+      const birdWingSide = new Float32Array([0, 0, 0, -1, -1, -1, 1, 1, 1]);
+      birdGeo.setAttribute('position', new THREE.BufferAttribute(birdPos, 3));
+      birdGeo.setAttribute('aWingSide', new THREE.BufferAttribute(birdWingSide, 1));
+      sanitizeNormals(birdGeo);
+
+      const birdFlapArr = new Float32Array(MAX_BIRDS);
+      const birdFlapAttr = new THREE.InstancedBufferAttribute(birdFlapArr, 1);
+      birdGeo.setAttribute('aFlap', birdFlapAttr);
+
+      const birdMat = new THREE.MeshStandardMaterial({
+        color: '#FFFFFF',
+        roughness: 0.55,
+        side: THREE.DoubleSide
+      });
+
+      birdMat.onBeforeCompile = (shader) => {
+        shader.vertexShader =
+          `
+          attribute float aWingSide;
+          attribute float aFlap;
+          ` + shader.vertexShader;
+
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          `
+          #include <begin_vertex>
+          if (abs(aWingSide) > 0.5) {
+            float ang = aFlap * aWingSide;
+            float c = cos(ang);
+            float s = sin(ang);
+            float nx = transformed.x * c - transformed.y * s;
+            float ny = transformed.x * s + transformed.y * c;
+            transformed.x = nx;
+            transformed.y = ny;
+          }
+          `
+        );
+      };
+
+      const birdMesh = new THREE.InstancedMesh(birdGeo, birdMat, MAX_BIRDS);
+      const birdColors = ['#3B82F6', '#F97316', '#FACC15', '#E5E7EB', '#EF4444'];
+      const birdAgents = [];
+      for (let i = 0; i < MAX_BIRDS; i++) {
+        birdAgents.push({
+          angle: Math.random() * Math.PI * 2,
+          radius: 9 + Math.random() * 18,
+          height: 5.5 + Math.random() * 8.5,
+          speed: (0.22 + Math.random() * 0.25) * (Math.random() < 0.5 ? 1 : -1),
+          zOffset: -12 - Math.random() * 42,
+          phase: Math.random() * Math.PI * 2,
+          scale: 0.85 + Math.random() * 0.45
+        });
+        tmpColor.set(birdColors[i % birdColors.length]);
+        birdMesh.setColorAt(i, tmpColor);
+      }
+      if (birdMesh.instanceColor) birdMesh.instanceColor.needsUpdate = true;
+      birdMesh.count = preset.birdCount;
+      birdMesh.frustumCulled = false;
+      scene.add(birdMesh);
+
+      /* ---------------------------------------------------------------------
+         MEADOW RABBITS (5 PROCEDURAL RIGS)
+         --------------------------------------------------------------------- */
+      const MAX_RABBITS = QUALITY_PRESETS.high.rabbitCount;
+      const rabbitCoats = ['#C9B199', '#A98E76', '#E3D5C5', '#8E735B', '#D5C3B0'];
+      const rabbitAgents = [];
+
+      for (let i = 0; i < MAX_RABBITS; i++) {
+        const rig = createRabbitRig(rabbitCoats[i % rabbitCoats.length]);
+        const anchor = walkPath.getPoint(0.05 + i * 0.11);
+        const side = i % 2 === 0 ? -1 : 1;
+        const rx = anchor.x + side * (1.8 + Math.random() * 2.4);
+        const rz = anchor.z;
+        const pos = new THREE.Vector3(rx, getTerrainHeight(rx, rz), rz);
+        rig.group.position.copy(pos);
+        rig.group.visible = i < preset.rabbitCount;
+        scene.add(rig.group);
+
+        rabbitAgents.push({
+          rig,
+          pos,
+          startPos: pos.clone(),
+          targetPos: pos.clone(),
+          state: 'idle',
+          timer: 1.0 + Math.random() * 2.2,
+          hopProgress: 0,
+          hopDuration: 0.52,
+          yaw: Math.random() * Math.PI * 2,
+          side
+        });
+      }
+
+      /* ---------------------------------------------------------------------
+         GRACEFUL FOREST DEER (4 PROCEDURAL STAGS & DOES)
+         --------------------------------------------------------------------- */
+      const MAX_DEER = QUALITY_PRESETS.high.deerCount;
+      const deerCoats = ['#9E6B43', '#B07D54', '#8C5B38', '#A6754B'];
+      const deerAgents = [];
+
+      for (let i = 0; i < MAX_DEER; i++) {
+        const isStag = i % 2 === 0;
+        const rig = createDeerRig(isStag, deerCoats[i % deerCoats.length]);
+        const anchor = walkPath.getPoint(0.08 + i * 0.18);
+        const side = i % 2 === 0 ? 1 : -1;
+        const dx = anchor.x + side * (6.2 + Math.random() * 4.5);
+        const dz = anchor.z - 6;
+        const pos = new THREE.Vector3(dx, getTerrainHeight(dx, dz), dz);
+        rig.group.position.copy(pos);
+        rig.group.visible = i < preset.deerCount;
+        scene.add(rig.group);
+
+        deerAgents.push({
+          rig,
+          pos,
+          targetPos: pos.clone(),
+          state: 'graze',
+          timer: 3.0 + Math.random() * 4.0,
+          yaw: Math.random() * Math.PI * 2,
+          walkCycle: 0,
+          side
+        });
+      }
+
+      /* ---------------------------------------------------------------------
+         POST-PROCESSING (GENTLE BLOOM + SUBTLE VIGNETTE)
+         --------------------------------------------------------------------- */
+      const composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+
+      const bloomPass = new UnrealBloomPass(
+        new THREE.Vector2(window.innerWidth, window.innerHeight),
+        0.26,
+        0.52,
+        0.88
+      );
+      bloomPass.enabled = preset.bloom;
+      composer.addPass(bloomPass);
+
+      const vignettePass = new ShaderPass({
+        uniforms: {
+          tDiffuse: { value: null },
+          uDarkness: { value: 0.30 },
+          uOffset: { value: 1.12 }
+        },
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform sampler2D tDiffuse;
+          uniform float uDarkness;
+          uniform float uOffset;
+          varying vec2 vUv;
+          void main() {
+            vec4 tex = texture2D(tDiffuse, vUv);
+            vec2 uv = (vUv - 0.5) * uOffset;
+            float vig = clamp(1.0 - dot(uv, uv) * uDarkness, 0.0, 1.0);
+            vec3 col = tex.rgb * mix(0.75, 1.0, vig);
+            if (any(isnan(col))) col = vec3(0.14, 0.22, 0.14);
+            gl_FragColor = vec4(col, tex.a);
+          }
+        `
+      });
+      composer.addPass(vignettePass);
+      composer.addPass(new OutputPass());
+
+      /* ---------------------------------------------------------------------
+         CAMERA, NAVIGATION & UI CONTROLS
+         --------------------------------------------------------------------- */
+      let introActive = true;
+      let introElapsed = 0;
+      const INTRO_DURATION = 5.8;
+
+      let pathProgress = 0.0;
+      let targetPathProgress = 0.0;
+
+      if (directPathParam !== null && !Number.isNaN(parseFloat(directPathParam))) {
+        const clamped = THREE.MathUtils.clamp(parseFloat(directPathParam), 0, 0.96);
+        pathProgress = clamped;
+        targetPathProgress = clamped;
+        introActive = false;
+        camera.position.copy(walkPath.getPoint(clamped));
+      } else {
+        const startPt = walkPath.getPoint(0);
+        camera.position.set(startPt.x, startPt.y + 2.1, startPt.z + 4.2);
+      }
+
+      const pointerNDC = new THREE.Vector2(0, 0);
+      const dampedPointer = new THREE.Vector2(0, 0);
+      const cameraLookTarget = new THREE.Vector3();
+
+      const hintPill = document.getElementById('hint-pill');
+      let hintFaded = false;
+      function fadeHint() {
+        if (!hintFaded) {
+          hintFaded = true;
+          hintPill.classList.add('faded');
+        }
+      }
+      setTimeout(fadeHint, 8000);
+
+      let isDragging = false;
+      let lastTouchY = 0;
+
+      window.addEventListener('pointermove', (e) => {
+        pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+        if (isDragging) {
+          const dy = e.clientY - lastTouchY;
+          lastTouchY = e.clientY;
+          targetPathProgress = THREE.MathUtils.clamp(
+            targetPathProgress - dy * 0.00055,
+            0.0,
+            0.96
+          );
+          if (introActive) introActive = false;
+          fadeHint();
+        }
+      });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        lastTouchY = e.clientY;
+      });
+
+      window.addEventListener('pointerup', () => {
+        isDragging = false;
+      });
+
+      window.addEventListener(
+        'wheel',
+        (e) => {
+          if (introActive) introActive = false;
+          targetPathProgress = THREE.MathUtils.clamp(
+            targetPathProgress + e.deltaY * 0.00018,
+            0.0,
+            0.96
+          );
+          fadeHint();
+        },
+        { passive: true }
+      );
+
+      // Quality Toggle
+      const btnQuality = document.getElementById('btn-quality');
+      const qualityLabel = document.getElementById('quality-label');
+      qualityLabel.textContent = QUALITY_PRESETS[currentQualityKey].name;
+      if (currentQualityKey === 'high') btnQuality.classList.add('active');
+
+      btnQuality.addEventListener('click', () => {
+        currentQualityKey = currentQualityKey === 'high' ? 'low' : 'high';
+        const q = QUALITY_PRESETS[currentQualityKey];
+        qualityLabel.textContent = q.name;
+        btnQuality.classList.toggle('active', currentQualityKey === 'high');
+
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.dpr));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        composer.setSize(window.innerWidth, window.innerHeight);
+
+        const pr = renderer.getPixelRatio();
+        spriteUniforms.uPixelRatio.value = pr;
+        pollenMat.uniforms.uPixelRatio.value = pr;
+
+        grassMesh.count = Math.min(grassPlaced, q.grassCount);
+        trunkMesh.count = Math.min(treesPlaced, q.treeCount);
+        canopyMesh.count = Math.min(treesPlaced, q.treeCount);
+        for (const m of flowerSpeciesMeshes) {
+          m.count = Math.floor(m.userData.maxPlaced * q.flowerMultiplier);
+        }
+        spriteGeo.setDrawRange(0, Math.min(sIdx, q.spriteCount));
+        pollenGeo.setDrawRange(0, q.pollenCount);
+        driftPetalsMesh.count = q.petalCount;
+        butterflyMesh.count = q.butterflyCount;
+        birdMesh.count = q.birdCount;
+        rabbitAgents.forEach((r, idx) => { r.rig.group.visible = idx < q.rabbitCount; });
+        deerAgents.forEach((d, idx) => { d.rig.group.visible = idx < q.deerCount; });
+        bloomPass.enabled = q.bloom;
+      });
+
+      // Sound Toggle
+      const ambience = new ForestAmbience();
+      const btnSound = document.getElementById('btn-sound');
+      const iconSoundOff = document.getElementById('icon-sound-off');
+      const iconSoundOn = document.getElementById('icon-sound-on');
+
+      btnSound.addEventListener('click', () => {
+        const isOn = ambience.toggle();
+        btnSound.classList.toggle('active', isOn);
+        iconSoundOff.style.display = isOn ? 'none' : 'block';
+        iconSoundOn.style.display = isOn ? 'block' : 'none';
+      });
+
+      // Safe Fullscreen Toggle
+      const btnFullscreen = document.getElementById('btn-fullscreen');
+      if (document.fullscreenEnabled === false) {
+        btnFullscreen.style.display = 'none';
+      }
+      btnFullscreen.addEventListener('click', async () => {
+        try {
+          if (!document.fullscreenElement) {
+            if (document.documentElement.requestFullscreen) {
+              await document.documentElement.requestFullscreen();
+            }
+          } else if (document.exitFullscreen) {
+            await document.exitFullscreen();
+          }
+        } catch (_) {}
+      });
+
+      window.addEventListener('resize', () => {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+        composer.setSize(w, h);
+      });
+
+      /* ---------------------------------------------------------------------
+         MAIN ANIMATION LOOP
+         --------------------------------------------------------------------- */
+      const clock = new THREE.Clock();
+      const tmpVec = new THREE.Vector3();
+      const animDummy = new THREE.Object3D();
+
+      requestAnimationFrame(() => {
+        document.getElementById('loading-veil').classList.add('hidden');
+      });
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const elapsed = clock.getElapsedTime();
+
+        skyUniforms.uTime.value = elapsed;
+        treeUniforms.uTime.value = elapsed;
+        grassUniforms.uTime.value = elapsed;
+        flowerUniforms.uTime.value = elapsed;
+        spriteUniforms.uTime.value = elapsed;
+        pollenMat.uniforms.uTime.value = elapsed;
+
+        skyDome.position.copy(camera.position);
+
+        // 1. Camera Movement
+        dampedPointer.lerp(pointerNDC, 1 - Math.exp(-dt * 4.0));
+
+        if (introActive) {
+          introElapsed += dt;
+          const t = Math.min(1, introElapsed / INTRO_DURATION);
+          const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+          const pStart = walkPath.getPoint(0);
+          const pEnd = walkPath.getPoint(0.015);
+          camera.position.set(
+            THREE.MathUtils.lerp(pStart.x, pEnd.x, ease),
+            THREE.MathUtils.lerp(pStart.y + 2.1, pEnd.y, ease),
+            THREE.MathUtils.lerp(pStart.z + 4.2, pEnd.z, ease)
+          );
+          const lookPt = walkPath.getPoint(0.065);
+          cameraLookTarget.set(
+            lookPt.x + dampedPointer.x * 1.2,
+            lookPt.y + dampedPointer.y * 0.55,
+            lookPt.z
+          );
+          camera.lookAt(cameraLookTarget);
+          if (t >= 1) {
+            introActive = false;
+            pathProgress = 0.015;
+            targetPathProgress = 0.015;
+          }
+        } else {
+          targetPathProgress += dt * 0.0038;
+          if (targetPathProgress > 0.94) {
+            targetPathProgress = 0.02;
+            pathProgress = 0.02;
+          }
+          pathProgress = THREE.MathUtils.lerp(
+            pathProgress,
+            targetPathProgress,
+            1 - Math.exp(-dt * 3.2)
+          );
+
+          const pathPt = walkPath.getPoint(pathProgress);
+          const lookPt = walkPath.getPoint(Math.min(0.99, pathProgress + 0.032));
+
+          camera.position.lerp(pathPt, 1 - Math.exp(-dt * 4.2));
+          camera.position.y += Math.sin(elapsed * 1.15) * 0.0008;
+
+          tmpVec.set(
+            lookPt.x + dampedPointer.x * 1.8,
+            lookPt.y + dampedPointer.y * 0.78,
+            lookPt.z
+          );
+          cameraLookTarget.lerp(tmpVec, 1 - Math.exp(-dt * 5.0));
+          camera.lookAt(cameraLookTarget);
+        }
+
+        // 2. Drifting Petals
+        const activePetals = driftPetalsMesh.count;
+        for (let i = 0; i < activePetals; i++) {
+          const p = petalAgents[i];
+          const w = getWindJS(p.x, p.z, elapsed, 0.75);
+          p.x += (w.x * 0.55 + 0.18) * dt;
+          p.y -= (0.22 + Math.sin(elapsed + i) * 0.06) * dt;
+          p.z += (w.z * 0.55 - 0.08) * dt;
+
+          if (p.y < getTerrainHeight(p.x, p.z) + 0.08 || Math.abs(p.z - camera.position.z) > 36) {
+            p.x = camera.position.x + (Math.random() - 0.5) * 26;
+            p.y = 2.6 + Math.random() * 2.2;
+            p.z = camera.position.z - 2 - Math.random() * 26;
+          }
+
+          animDummy.position.set(p.x, p.y, p.z);
+          animDummy.rotation.set(
+            p.rx + elapsed * p.spin,
+            p.ry + elapsed * p.spin * 0.7,
+            p.rz + Math.sin(elapsed + i)
+          );
+          animDummy.scale.setScalar(1);
+          animDummy.updateMatrix();
+          driftPetalsMesh.setMatrixAt(i, animDummy.matrix);
+        }
+        driftPetalsMesh.instanceMatrix.needsUpdate = true;
+
+        // 3. Butterflies
+        const activeButterflies = butterflyMesh.count;
+        for (let i = 0; i < activeButterflies; i++) {
+          const b = butterflyAgents[i];
+          b.timer -= dt;
+
+          if (b.pos.distanceTo(camera.position) > 34) {
+            b.pos.set(
+              camera.position.x + (Math.random() - 0.5) * 16,
+              1.0 + Math.random() * 1.2,
+              camera.position.z - 5 - Math.random() * 16
+            );
+            b.state = 'flying';
+            b.flower = null;
+            b.timer = 2.5 + Math.random() * 3;
+          }
+
+          let flapAngle = 0;
+          if (b.state === 'flying') {
+            tmpVec.subVectors(b.target, b.pos);
+            const dist = tmpVec.length();
+            if (dist < 0.6 || b.timer <= 0) {
+              if (b.isCruiser && Math.random() < 0.45) {
+                b.target.set(
+                  camera.position.x + (Math.random() - 0.5) * 2.6,
+                  camera.position.y + (Math.random() - 0.25) * 0.6,
+                  camera.position.z - 1.8 - Math.random() * 2.8
+                );
+                b.timer = 3.2;
+              } else if (Math.random() < 0.52) {
+                const targetFlower = pickNearbyFlower(camera.position);
+                if (targetFlower) {
+                  b.flower = targetFlower;
+                  b.state = 'approaching';
+                  b.timer = 6.0;
+                }
+              } else {
+                b.target.set(
+                  camera.position.x + (Math.random() - 0.5) * 16,
+                  0.85 + Math.random() * 1.4,
+                  camera.position.z - 2 - Math.random() * 16
+                );
+                b.timer = 3 + Math.random() * 3;
+              }
+            } else {
+              tmpVec.normalize();
+              b.vel.lerp(tmpVec, dt * 2.4).normalize();
+              b.pos.addScaledVector(b.vel, dt * 1.45);
+              b.pos.y += Math.sin(elapsed * 6.5 + b.phase) * dt * 0.28;
+            }
+            flapAngle = Math.sin(elapsed * 18.0 + b.phase) * 0.95;
+          } else if (b.state === 'approaching' && b.flower) {
+            const w = getWindJS(b.flower.headPos.x, b.flower.headPos.z, elapsed, 0.88);
+            const hSq = b.flower.height * b.flower.height;
+            const landPt = tmpVec.set(
+              b.flower.headPos.x + w.x * hSq,
+              b.flower.headPos.y + 0.04 + w.y * hSq,
+              b.flower.headPos.z + w.z * hSq
+            );
+            const toLand = landPt.clone().sub(b.pos);
+            const dist = toLand.length();
+            if (dist < 0.08 || b.timer <= 0) {
+              b.state = 'resting';
+              b.timer = 2.6 + Math.random() * 3.8;
+            } else {
+              toLand.normalize();
+              b.vel.lerp(toLand, dt * 4.5).normalize();
+              b.pos.addScaledVector(b.vel, dt * Math.min(1.2, 0.35 + dist * 0.65));
+            }
+            flapAngle = Math.sin(elapsed * 20.0 + b.phase) * 0.85;
+          } else if (b.state === 'resting' && b.flower) {
+            const w = getWindJS(b.flower.headPos.x, b.flower.headPos.z, elapsed, 0.88);
+            const hSq = b.flower.height * b.flower.height;
+            b.pos.set(
+              b.flower.headPos.x + w.x * hSq,
+              b.flower.headPos.y + 0.035 + w.y * hSq,
+              b.flower.headPos.z + w.z * hSq
+            );
+            flapAngle = 0.55 + Math.sin(elapsed * 2.2 + b.phase) * 0.38;
+            if (b.timer <= 0) {
+              b.state = 'flying';
+              b.flower = null;
+              b.target.set(
+                b.pos.x + (Math.random() - 0.5) * 10,
+                1.1 + Math.random() * 1.0,
+                b.pos.z - 2 - Math.random() * 8
+              );
+              b.timer = 3.5;
+            }
+          }
+
+          animDummy.position.copy(b.pos);
+          animDummy.rotation.set(b.state === 'resting' ? 0.12 : 0.2, Math.atan2(b.vel.x, b.vel.z), 0);
+          animDummy.scale.setScalar(b.scale);
+          animDummy.updateMatrix();
+          butterflyMesh.setMatrixAt(i, animDummy.matrix);
+          flapPhaseAttr.setX(i, flapAngle);
+        }
+        butterflyMesh.instanceMatrix.needsUpdate = true;
+        flapPhaseAttr.needsUpdate = true;
+
+        // 4. Forest Songbirds
+        const activeBirds = birdMesh.count;
+        for (let i = 0; i < activeBirds; i++) {
+          const bd = birdAgents[i];
+          bd.angle += bd.speed * dt;
+          const bx = camera.position.x + Math.cos(bd.angle) * bd.radius;
+          const bz = camera.position.z + bd.zOffset + Math.sin(bd.angle) * bd.radius;
+          const by = bd.height + Math.sin(elapsed * 1.4 + bd.phase) * 0.85;
+
+          const vx = -Math.sin(bd.angle) * bd.speed;
+          const vz = Math.cos(bd.angle) * bd.speed;
+
+          animDummy.position.set(bx, by, bz);
+          animDummy.rotation.set(0.06, Math.atan2(vx, vz), -bd.speed * 0.8);
+          animDummy.scale.setScalar(bd.scale);
+          animDummy.updateMatrix();
+          birdMesh.setMatrixAt(i, animDummy.matrix);
+          birdFlapAttr.setX(i, Math.sin(elapsed * 12.5 + bd.phase) * 0.72);
+        }
+        birdMesh.instanceMatrix.needsUpdate = true;
+        birdFlapAttr.needsUpdate = true;
+
+        // 5. Meadow Rabbits
+        for (const r of rabbitAgents) {
+          if (!r.rig.group.visible) continue;
+          r.timer -= dt;
+
+          if (r.pos.z > camera.position.z + 14 || r.pos.distanceTo(camera.position) > 42) {
+            const aheadT = Math.min(0.95, pathProgress + 0.05 + Math.random() * 0.10);
+            const pt = walkPath.getPoint(aheadT);
+            r.side = Math.random() < 0.5 ? -1 : 1;
+            r.pos.set(pt.x + r.side * (1.8 + Math.random() * 2.8), getTerrainHeight(pt.x, pt.z), pt.z);
+            r.state = 'idle';
+            r.timer = 1.4;
+          }
+
+          if (r.state === 'idle') {
+            r.rig.headGroup.rotation.x = Math.sin(elapsed * 2.2) * 0.06;
+            r.rig.leftEar.rotation.x = -0.22 + Math.sin(elapsed * 3.1) * 0.05;
+            r.rig.rightEar.rotation.x = -0.22 + Math.cos(elapsed * 2.7) * 0.05;
+            if (r.timer <= 0) {
+              if (Math.random() < 0.42) {
+                r.state = 'sniff';
+                r.timer = 1.4 + Math.random() * 1.4;
+              } else {
+                r.state = 'hop';
+                r.hopProgress = 0;
+                r.startPos.copy(r.pos);
+                const hopDist = 1.1 + Math.random() * 1.3;
+                const angle = Math.random() < 0.35
+                  ? Math.atan2(-r.side * 2.5, -1.5)
+                  : Math.random() * Math.PI * 2;
+                r.targetPos.set(
+                  r.pos.x + Math.sin(angle) * hopDist,
+                  0,
+                  r.pos.z + Math.cos(angle) * hopDist
+                );
+                r.targetPos.y = getTerrainHeight(r.targetPos.x, r.targetPos.z);
+                r.yaw = Math.atan2(r.targetPos.x - r.startPos.x, r.targetPos.z - r.startPos.z);
+              }
+            }
+          } else if (r.state === 'sniff') {
+            r.rig.headGroup.rotation.x = 0.25 + Math.sin(elapsed * 11.0) * 0.08;
+            if (r.timer <= 0) {
+              r.state = 'idle';
+              r.timer = 1.2 + Math.random() * 1.8;
+            }
+          } else if (r.state === 'hop') {
+            r.hopProgress += dt / r.hopDuration;
+            if (r.hopProgress >= 1) {
+              r.pos.copy(r.targetPos);
+              r.rig.group.rotation.x = 0;
+              r.state = 'idle';
+              r.timer = 1.2 + Math.random() * 2.2;
+            } else {
+              const p = r.hopProgress;
+              r.pos.lerpVectors(r.startPos, r.targetPos, p);
+              r.pos.y += Math.sin(p * Math.PI) * 0.32;
+              r.rig.group.rotation.x = Math.cos(p * Math.PI) * -0.26;
+            }
+          }
+
+          r.rig.group.position.copy(r.pos);
+          r.rig.group.rotation.y = THREE.MathUtils.lerp(r.rig.group.rotation.y, r.yaw, dt * 8);
+        }
+
+        // 6. Forest Deer (Graze, Alert, Stroll)
+        for (const d of deerAgents) {
+          if (!d.rig.group.visible) continue;
+          d.timer -= dt;
+
+          if (d.pos.z > camera.position.z + 18 || d.pos.distanceTo(camera.position) > 58) {
+            const aheadT = Math.min(0.95, pathProgress + 0.09 + Math.random() * 0.14);
+            const pt = walkPath.getPoint(aheadT);
+            d.side = Math.random() < 0.5 ? -1 : 1;
+            const nx = pt.x + d.side * (6.5 + Math.random() * 5.5);
+            const nz = pt.z;
+            d.pos.set(nx, getTerrainHeight(nx, nz), nz);
+            d.state = 'graze';
+            d.timer = 3.0 + Math.random() * 3.0;
+          }
+
+          if (d.state === 'graze') {
+            d.rig.neckPivot.rotation.x = THREE.MathUtils.lerp(
+              d.rig.neckPivot.rotation.x,
+              0.92 + Math.sin(elapsed * 2.5) * 0.06,
+              dt * 2.5
+            );
+            d.rig.legs.forEach((leg) => { leg.rotation.x = THREE.MathUtils.lerp(leg.rotation.x, 0, dt * 5); });
+            if (d.timer <= 0) {
+              d.state = Math.random() < 0.5 ? 'alert' : 'walk';
+              d.timer = 2.8 + Math.random() * 3.2;
+              if (d.state === 'walk') {
+                const ang = Math.random() * Math.PI * 2;
+                const dist = 3.5 + Math.random() * 4.5;
+                const tx = d.pos.x + Math.sin(ang) * dist;
+                const tz = d.pos.z + Math.cos(ang) * dist;
+                d.targetPos.set(tx, getTerrainHeight(tx, tz), tz);
+                d.yaw = Math.atan2(tx - d.pos.x, tz - d.pos.z);
+              }
+            }
+          } else if (d.state === 'alert') {
+            d.rig.neckPivot.rotation.x = THREE.MathUtils.lerp(d.rig.neckPivot.rotation.x, 0.0, dt * 3.0);
+            d.rig.neckPivot.rotation.y = Math.sin(elapsed * 1.1) * 0.35;
+            if (d.timer <= 0) {
+              d.state = 'graze';
+              d.timer = 3.5 + Math.random() * 3.5;
+            }
+          } else if (d.state === 'walk') {
+            d.rig.neckPivot.rotation.x = THREE.MathUtils.lerp(d.rig.neckPivot.rotation.x, 0.12, dt * 3.0);
+            d.rig.neckPivot.rotation.y = THREE.MathUtils.lerp(d.rig.neckPivot.rotation.y, 0.0, dt * 3.0);
+            tmpVec.subVectors(d.targetPos, d.pos);
+            tmpVec.y = 0;
+            if (tmpVec.length() < 0.4 || d.timer <= 0) {
+              d.state = 'graze';
+              d.timer = 3.5 + Math.random() * 4.0;
+            } else {
+              tmpVec.normalize();
+              d.pos.addScaledVector(tmpVec, dt * 1.15);
+              d.pos.y = getTerrainHeight(d.pos.x, d.pos.z);
+              d.walkCycle += dt * 5.2;
+              const swing = Math.sin(d.walkCycle) * 0.34;
+              d.rig.legs[0].rotation.x = swing;
+              d.rig.legs[3].rotation.x = swing;
+              d.rig.legs[1].rotation.x = -swing;
+              d.rig.legs[2].rotation.x = -swing;
+            }
+          }
+
+          d.rig.group.position.copy(d.pos);
+          d.rig.group.rotation.y = THREE.MathUtils.lerp(d.rig.group.rotation.y, d.yaw, dt * 3.5);
+        }
+
+        composer.render();
+      }
+
+      animate();
+    }
+
+    window.addEventListener('load', () => {
+      try {
+        initGarden();
+      } catch (err) {
+        console.error('Enchanted Forest Garden failed to initialize:', err);
+        const veil = document.getElementById('loading-veil');
+        if (veil) {
+          veil.innerHTML = '<span>Unable to start WebGL</span><small>Please enable hardware acceleration in your browser.</small>';
+        }
+      }
+    });
+  </script>
+</body>
+</html>
